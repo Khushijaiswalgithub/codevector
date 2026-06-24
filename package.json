@@ -1,0 +1,29 @@
+{
+  "name": "consistent-product-browser",
+  "version": "1.0.0",
+  "description": "A fast, consistent product browser with cursor-based pagination using Express and PostgreSQL",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "db:setup": "tsx db/setup.ts",
+    "db:seed": "tsx db/seed.ts",
+    "test:pagination": "tsx src/test-pagination.ts"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "pg": "^8.12.0"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.14.9",
+    "@types/pg": "^8.11.6",
+    "tsx": "^4.15.7",
+    "typescript": "^5.5.2"
+  }
+}

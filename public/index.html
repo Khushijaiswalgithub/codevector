@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AeroCatalog - Ultra-Fast Keyset Pagination Browser</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            outfit: ['Outfit', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0b0f19;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.15) 0px, transparent 50%);
+    }
+    .glass {
+      background: rgba(17, 24, 39, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.3);
+      border-radius: 3px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(99, 102, 241, 0.6);
+    }
+  </style>
+</head>
+<body class="text-slate-200 min-h-full font-sans antialiased flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 w-full glass border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-6 h-6 text-white">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 13.5h3.86a2.25 2.25 0 012.008 1.24l.885 1.77a2.25 2.25 0 002.007 1.24h1.98a2.25 2.25 0 002.007-1.24l.885-1.77a2.25 2.25 0 012.007-1.24h3.86m-18 0h18" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-outfit font-extrabold text-xl bg-gradient-to-r from-white via-slate-200 to-indigo-400 bg-clip-text text-transparent">AeroCatalog</span>
+          <span class="text-xs block text-slate-400 font-medium tracking-wider uppercase">Keyset Pagination</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/60 border border-slate-700/50 text-xs">
+          <span class="h-2 w-2 rounded-full bg-green-400 animate-pulse"></span>
+          <span class="text-slate-400">Database Size:</span>
+          <span class="font-bold text-slate-200">~200,000 records</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-8">
+    
+    <!-- Sidebar Controls -->
+    <div class="w-full lg:w-80 flex flex-col gap-6 flex-shrink-0">
+      
+      <!-- Category Filter -->
+      <div class="glass rounded-2xl p-6 shadow-xl">
+        <h2 class="font-outfit font-semibold text-lg text-white mb-4 flex items-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-indigo-400">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 01-.659 1.591l-5.432 5.432a2.25 2.25 0 00-.659 1.591v2.927a2.25 2.25 0 01-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 00-.659-1.591L3.659 7.409A2.25 2.25 0 013 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0112 3z" />
+          </svg>
+          Filter Category
+        </h2>
+        <div class="flex flex-col gap-2" id="category-list">
+          <!-- Dynamically populated categories -->
+          <div class="h-6 bg-slate-800 rounded animate-pulse w-full"></div>
+          <div class="h-6 bg-slate-800 rounded animate-pulse w-3/4"></div>
+          <div class="h-6 bg-slate-800 rounded animate-pulse w-5/6"></div>
+        </div>
+      </div>
+
+      <!-- Live Simulation Console -->
+      <div class="glass rounded-2xl p-6 shadow-xl border border-indigo-500/20 bg-slate-900/60">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-outfit font-semibold text-lg text-white flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-purple-400">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.656 48.656 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3l-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3l-3 3" />
+            </svg>
+            Live Simulation
+          </h2>
+          <span class="text-[10px] tracking-wider uppercase bg-purple-500/20 text-purple-300 font-bold px-2 py-0.5 rounded-full border border-purple-500/30">Write Node</span>
+        </div>
+        <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+          Simulate standard concurrent database writes. Injecting new products to the selected category validates that pagination avoids duplicates and misses.
+        </p>
+        <div class="flex flex-col gap-3">
+          <button id="btn-simulate-50" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-semibold text-sm transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] shadow-md shadow-indigo-500/10 flex items-center justify-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            Add 50 New Products
+          </button>
+          
+          <div id="sim-status" class="hidden text-center text-xs py-2 px-3 rounded-lg bg-green-950/40 text-green-300 border border-green-800/30 font-medium">
+            50 new products injected!
+          </div>
+        </div>
+      </div>
+
+      <!-- Ledger Analysis (Audit Log) -->
+      <div class="glass rounded-2xl p-6 shadow-xl max-h-[300px] flex flex-col">
+        <h2 class="font-outfit font-semibold text-lg text-white mb-2 flex items-center justify-between">
+          <span>Client Ledger Audit</span>
+          <button id="btn-clear-ledger" class="text-xs text-slate-500 hover:text-slate-300">Clear</button>
+        </h2>
+        <p class="text-[11px] text-slate-400 mb-3 leading-tight">
+          List of fetched Product IDs in order. Red marks duplicates, green indicates contiguous keys.
+        </p>
+        <div class="flex-grow overflow-y-auto custom-scrollbar bg-slate-950/70 rounded-xl p-3 border border-slate-800 font-mono text-[10px]" id="ledger-box">
+          <div class="text-slate-500 italic">No products loaded yet.</div>
+        </div>
+        <div class="mt-3 flex items-center justify-between text-[11px] border-t border-slate-800/50 pt-2 text-slate-400">
+          <div>Loaded: <span id="ledger-count" class="font-bold text-white">0</span></div>
+          <div>Duplicates: <span id="ledger-dupes" class="font-bold text-green-400">0</span></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Product Grid Area -->
+    <div class="flex-grow flex flex-col gap-6">
+      
+      <!-- Performance metrics bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/40 border border-slate-800/80 rounded-2xl p-4">
+        <div>
+          <h1 class="text-sm font-semibold text-slate-400">Active View</h1>
+          <p class="text-lg font-outfit font-bold text-white" id="current-view-title">All Categories</p>
+        </div>
+        <div class="flex items-center gap-6">
+          <div class="text-right">
+            <span class="text-xs text-slate-500 block">Avg Query Execution</span>
+            <span class="font-mono text-sm font-semibold text-emerald-400" id="stat-query-speed">-</span>
+          </div>
+          <div class="h-8 w-px bg-slate-800"></div>
+          <div class="text-right">
+            <span class="text-xs text-slate-500 block">Total Rendered</span>
+            <span class="font-mono text-sm font-semibold text-indigo-400" id="stat-rendered">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Products Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6" id="products-grid">
+        <!-- Dynamically loaded product cards -->
+      </div>
+
+      <!-- Loading / Empty states -->
+      <div id="loading-spinner" class="hidden flex justify-center py-12">
+        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500"></div>
+      </div>
+      
+      <div id="empty-state" class="hidden text-center py-16 glass rounded-2xl">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-12 h-12 text-slate-600 mx-auto mb-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0l-3-3m3 3l3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+        </svg>
+        <h3 class="text-lg font-semibold text-slate-300">No products found</h3>
+        <p class="text-sm text-slate-500 mt-1">Try selecting a different category or seeding the database.</p>
+      </div>
+
+      <!-- Load More Action -->
+      <div class="flex justify-center mt-4">
+        <button id="btn-load-more" class="hidden px-8 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-sm font-semibold text-white transition-all duration-200 shadow-lg shadow-black/20 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-slate-900">
+          Load Next Page (More Products)
+        </button>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="glass border-t border-slate-800/80 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-500 flex flex-col sm:flex-row sm:justify-between items-center gap-4">
+      <p>&copy; 2026 AeroCatalog. Built for real-sized data, correctness, and speed.</p>
+      <div class="flex items-center gap-4">
+        <span class="px-2.5 py-1 rounded bg-slate-800/80 border border-slate-700/50">Keyset pagination uses index-optimized multi-column tuples.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Application Logic -->
+  <script>
+    const API_BASE = '/api';
+    
+    // Application State
+    let currentCategory = '';
+    let nextCursor = null;
+    let hasMore = false;
+    let isLoading = false;
+    let querySpeeds = [];
+    let loadedProductIds = new Set();
+    let productSequence = [];
+
+    // DOM Elements
+    const categoryList = document.getElementById('category-list');
+    const productsGrid = document.getElementById('products-grid');
+    const btnLoadMore = document.getElementById('btn-load-more');
+    const loadingSpinner = document.getElementById('loading-spinner');
+    const emptyState = document.getElementById('empty-state');
+    const currentViewTitle = document.getElementById('current-view-title');
+    const statQuerySpeed = document.getElementById('stat-query-speed');
+    const statRendered = document.getElementById('stat-rendered');
+    const btnSimulate50 = document.getElementById('btn-simulate-50');
+    const simStatus = document.getElementById('sim-status');
+    const ledgerBox = document.getElementById('ledger-box');
+    const ledgerCount = document.getElementById('ledger-count');
+    const ledgerDupes = document.getElementById('ledger-dupes');
+    const btnClearLedger = document.getElementById('btn-clear-ledger');
+
+    // Init
+    window.addEventListener('DOMContentLoaded', async () => {
+      await fetchCategories();
+      await resetAndFetchProducts();
+    });
+
+    // Reset and query from start
+    async function resetAndFetchProducts() {
+      nextCursor = null;
+      loadedProductIds.clear();
+      productSequence = [];
+      productsGrid.innerHTML = '';
+      updateLedgerUI();
+      await fetchProducts();
+    }
+
+    // Fetch Categories
+    async function fetchCategories() {
+      try {
+        const response = await fetch(`${API_BASE}/categories`);
+        const data = await response.json();
+        
+        categoryList.innerHTML = `
+          <button class="category-btn w-full text-left px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center justify-between bg-indigo-500/10 border border-indigo-500/20 text-indigo-400" data-category="">
+            <span>All Categories</span>
+            <span class="text-xs bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-md">★</span>
+          </button>
+        `;
+
+        data.categories.forEach(category => {
+          const btn = document.createElement('button');
+          btn.className = "category-btn w-full text-left px-4 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border border-transparent transition-all duration-200 flex items-center justify-between";
+          btn.dataset.category = category;
+          btn.innerHTML = `
+            <span>${category}</span>
+            <span class="text-xs text-slate-600 group-hover:text-slate-400">→</span>
+          `;
+          categoryList.appendChild(btn);
+        });
+
+        // Set up category button event listeners
+        document.querySelectorAll('.category-btn').forEach(btn => {
+          btn.addEventListener('click', async (e) => {
+            document.querySelectorAll('.category-btn').forEach(b => {
+              b.className = "category-btn w-full text-left px-4 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border border-transparent transition-all duration-200 flex items-center justify-between";
+            });
+            
+            const selectedBtn = e.currentTarget;
+            selectedBtn.className = "category-btn w-full text-left px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center justify-between bg-indigo-500/10 border border-indigo-500/20 text-indigo-400";
+            
+            currentCategory = selectedBtn.dataset.category;
+            currentViewTitle.textContent = currentCategory || 'All Categories';
+            await resetAndFetchProducts();
+          });
+        });
+
+      } catch (error) {
+        console.error('Error loading categories:', error);
+      }
+    }
+
+    // Fetch Products
+    async function fetchProducts() {
+      if (isLoading) return;
+      isLoading = true;
+      loadingSpinner.classList.remove('hidden');
+      btnLoadMore.classList.add('hidden');
+      emptyState.classList.add('hidden');
+
+      try {
+        let url = `${API_BASE}/products?limit=18`;
+        if (currentCategory) {
+          url += `&category=${encodeURIComponent(currentCategory)}`;
+        }
+        if (nextCursor) {
+          url += `&cursor=${nextCursor}`;
+        }
+
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('API Error');
+        
+        const data = await response.json();
+        
+        nextCursor = data.next_cursor;
+        hasMore = data.has_more;
+
+        // Save execution speed
+        if (data.meta && data.meta.execution_time_ms !== undefined) {
+          querySpeeds.push(data.meta.execution_time_ms);
+          updateMetricsUI();
+        }
+
+        renderProducts(data.products);
+
+      } catch (error) {
+        console.error('Error fetching products:', error);
+        if (productsGrid.children.length === 0) {
+          emptyState.classList.remove('hidden');
+        }
+      } finally {
+        isLoading = false;
+        loadingSpinner.classList.add('hidden');
+        if (hasMore) {
+          btnLoadMore.classList.remove('hidden');
+        } else {
+          btnLoadMore.classList.add('hidden');
+        }
+      }
+    }
+
+    // Render Products
+    function renderProducts(products) {
+      if (products.length === 0 && productsGrid.children.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+
+      products.forEach(product => {
+        // Record for Audit Ledger
+        const isDupe = loadedProductIds.has(product.id);
+        loadedProductIds.add(product.id);
+        productSequence.push({ id: product.id, isDupe, name: product.name });
+
+        const card = document.createElement('div');
+        card.className = `glass rounded-2xl p-5 hover:border-indigo-500/40 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between h-48 relative ${isDupe ? 'border-red-500/40 ring-1 ring-red-500/20' : ''}`;
+        
+        const formattedDate = new Date(product.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between mb-2">
+              <span class="text-xs bg-slate-800 text-indigo-400 font-semibold px-2.5 py-1 rounded-lg border border-slate-700/50">${product.category}</span>
+              <span class="text-[10px] text-slate-500 font-mono">ID: ${product.id}</span>
+            </div>
+            <h3 class="font-outfit font-bold text-white text-base truncate" title="${product.name}">${product.name}</h3>
+            <p class="text-xs text-slate-400 mt-1">Created at: <span class="font-mono text-slate-300">${formattedDate}</span></p>
+          </div>
+          <div class="flex items-center justify-between mt-4 pt-3 border-t border-slate-800/80">
+            <span class="text-slate-400 text-xs font-medium">Price</span>
+            <span class="text-emerald-400 font-extrabold text-lg">$${product.price.toFixed(2)}</span>
+          </div>
+        `;
+        
+        fragment.appendChild(card);
+      });
+
+      productsGrid.appendChild(fragment);
+      
+      // Update counts
+      statRendered.textContent = loadedProductIds.size;
+      updateLedgerUI();
+    }
+
+    // Load More Action
+    btnLoadMore.addEventListener('click', fetchProducts);
+
+    // Update Performance Metrics
+    function updateMetricsUI() {
+      if (querySpeeds.length === 0) return;
+      const sum = querySpeeds.reduce((a, b) => a + b, 0);
+      const avg = (sum / querySpeeds.length).toFixed(2);
+      const latest = querySpeeds[querySpeeds.length - 1].toFixed(2);
+      statQuerySpeed.innerHTML = `${latest}ms <span class="text-[10px] text-slate-500 font-sans block">(avg: ${avg}ms)</span>`;
+    }
+
+    // Update Audit Ledger Log
+    function updateLedgerUI() {
+      if (productSequence.length === 0) {
+        ledgerBox.innerHTML = `<div class="text-slate-500 italic">No products loaded yet.</div>`;
+        ledgerCount.textContent = '0';
+        ledgerDupes.textContent = '0';
+        ledgerDupes.className = "font-bold text-green-400";
+        return;
+      }
+
+      ledgerBox.innerHTML = '';
+      let dupesCount = 0;
+
+      productSequence.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = "flex justify-between py-0.5 border-b border-slate-900/50";
+        
+        if (item.isDupe) {
+          dupesCount++;
+          row.innerHTML = `
+            <span class="text-red-400 font-bold">☠ #${item.id}</span>
+            <span class="text-red-400">DUPLICATE</span>
+          `;
+        } else {
+          // Check if contiguous (i.e. strictly decreasing IDs or sequential check)
+          let marker = "✓";
+          let color = "text-emerald-500";
+          if (idx > 0 && productSequence[idx - 1].id - 1 !== item.id) {
+            // Gap is expected if other categories were skipped, but for category view it should be consistent
+            marker = "•";
+            color = "text-slate-400";
+          }
+          row.innerHTML = `
+            <span class="${color}">${marker} #${item.id}</span>
+            <span class="text-slate-500">${item.name.slice(0, 10)}...</span>
+          `;
+        }
+        ledgerBox.appendChild(row);
+      });
+
+      // Scroll to bottom of ledger
+      ledgerBox.scrollTop = ledgerBox.scrollHeight;
+
+      // Update counters
+      ledgerCount.textContent = productSequence.length;
+      ledgerDupes.textContent = dupesCount;
+      if (dupesCount > 0) {
+        ledgerDupes.className = "font-bold text-red-400 animate-pulse";
+      } else {
+        ledgerDupes.className = "font-bold text-green-400";
+      }
+    }
+
+    // Clear Ledger Event
+    btnClearLedger.addEventListener('click', () => {
+      productSequence = [];
+      updateLedgerUI();
+    });
+
+    // Simulate Live Writes
+    btnSimulate50.addEventListener('click', async () => {
+      btnSimulate50.disabled = true;
+      btnSimulate50.textContent = 'Simulating...';
+      
+      try {
+        const cat = currentCategory || 'Electronics';
+        const response = await fetch(`${API_BASE}/products/simulate`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ count: 50, category: cat })
+        });
+        
+        if (response.ok) {
+          simStatus.textContent = `Injected 50 new "${cat}" products!`;
+          simStatus.classList.remove('hidden');
+          setTimeout(() => {
+            simStatus.classList.add('hidden');
+          }, 3500);
+        }
+      } catch (err) {
+        console.error('Simulation failed:', err);
+      } finally {
+        btnSimulate50.disabled = false;
+        btnSimulate50.textContent = 'Add 50 New Products';
+      }
+    });
+
+  </script>
+</body>
+</html>
