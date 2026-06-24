@@ -3,11 +3,11 @@
   "version": "1.0.0",
   "description": "A fast, consistent product browser with cursor-based pagination using Express and PostgreSQL",
   "type": "module",
-  "main": "dist/index.js",
+  "main": "dist/src/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js",
+    "start": "node dist/src/index.js",
     "db:setup": "tsx db/setup.ts",
     "db:seed": "tsx db/seed.ts",
     "test:pagination": "tsx src/test-pagination.ts"
